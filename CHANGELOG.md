@@ -1,4 +1,5 @@
 ### 4.0.2 (Next)
+* [#172](https://github.com/acm19/aws-request-signing-apache-interceptor/pull/172): Pin AWS Emulator to 1.0.828 and expect HTTP 400 for DynamoDB authentication errors in integration tests - [@dblock](https://github.com/dblock).
 * [#168](https://github.com/acm19/aws-request-signing-apache-interceptor/pull/168): Add AWS Emulator integration tests for Apache 4 and Apache 5 synchronous/asynchronous clients - [@dblock](https://github.com/dblock).
 * [#160](https://github.com/acm19/aws-request-signing-apache-interceptor/pull/166): Add explicit gpg fingerprint - [@acm19](https://github.com/acm19).
 

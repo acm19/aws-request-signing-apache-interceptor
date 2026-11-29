@@ -8,7 +8,7 @@
 
 package io.github.acm19.aws.interceptor.http;
 
-import static org.apache.hc.core5.http.HttpStatus.SC_FORBIDDEN;
+import static org.apache.hc.core5.http.HttpStatus.SC_BAD_REQUEST;
 import static org.apache.hc.core5.http.HttpStatus.SC_OK;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -124,7 +124,7 @@ class AwsEmulatorIT {
             AwsCredentialsProvider wrongSecret = StaticCredentialsProvider.create(
                     AwsBasicCredentials.create(credentials.accessKeyId(), "incorrect-emulator-secret"));
             Response response = send(client, wrongSecret, PAYLOAD, "/");
-            assertEquals(SC_FORBIDDEN, response.status, response.body);
+            assertEquals(SC_BAD_REQUEST, response.status, response.body);
             assertTrue(response.body.contains("InvalidSignatureException"), response.body);
         }));
     }
@@ -133,7 +133,8 @@ class AwsEmulatorIT {
     Stream<DynamicTest> rejectsUnsignedRequests() {
         return Stream.of(Client.values()).map(client -> dynamicTest(client.name(), () -> {
             Response response = send(client, null, PAYLOAD, "/");
-            assertEquals(SC_FORBIDDEN, response.status, response.body);
+            assertEquals(SC_BAD_REQUEST, response.status, response.body);
+            assertTrue(response.body.contains("MissingAuthenticationTokenException"), response.body);
         }));
     }
 
