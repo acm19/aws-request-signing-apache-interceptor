@@ -1,7 +1,8 @@
 ### 4.0.2 (Next)
+* [#171](https://github.com/acm19/aws-request-signing-apache-interceptor/pull/171): Document GPG signing key rotation in RELEASING.md - [@acm19](https://github.com/acm19).
 * [#173](https://github.com/acm19/aws-request-signing-apache-interceptor/pull/173): Pin AWS Emulator with Renovate updates, expect HTTP 400 for DynamoDB authentication errors, and run the emulator natively in CI instead of building a Docker image - [@dblock](https://github.com/dblock).
 * [#168](https://github.com/acm19/aws-request-signing-apache-interceptor/pull/168): Add AWS Emulator integration tests for Apache 4 and Apache 5 synchronous/asynchronous clients - [@dblock](https://github.com/dblock).
-* [#160](https://github.com/acm19/aws-request-signing-apache-interceptor/pull/166): Add explicit gpg fingerprint - [@acm19](https://github.com/acm19).
+* [#166](https://github.com/acm19/aws-request-signing-apache-interceptor/pull/166): Add explicit gpg fingerprint - [@acm19](https://github.com/acm19).
 
 ### 4.0.1 (2026/04/30)
 * [#160](https://github.com/acm19/aws-request-signing-apache-interceptor/pull/160): Skip CHANGELOG validation for 'renovate[bot]' - [@acm19](https://github.com/acm19).
