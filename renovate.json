@@ -5,6 +5,26 @@
     ":disableDependencyDashboard",
     "schedule:monthly"
   ],
+  "customDatasources": {
+    "aws-emulator": {
+      "defaultRegistryUrlTemplate": "https://downloads.aws.com/aws-emulator/packages/aws-emulator/LTS/versions.json",
+      "transformTemplates": [
+        "{\"releases\": [versions.{\"version\": $replace(version, /\\.\\d+$/, \"\")}]}"
+      ],
+      "description": "versions.json lists VERSION.RELEASE (for example 1.0.828.1); package file names use VERSION-RELEASE, so strip the release"
+    }
+  },
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "Update the AWS Emulator version pinned for integration tests",
+      "managerFilePatterns": ["/^integration-tests/Dockerfile$/"],
+      "matchStrings": ["ARG EMULATOR_VERSION=(?<currentValue>\\S+)"],
+      "depNameTemplate": "aws-emulator",
+      "datasourceTemplate": "custom.aws-emulator",
+      "versioningTemplate": "semver"
+    }
+  ],
   "packageRules": [
     {
       "matchPackageNames": ["com.puppycrawl.tools:checkstyle"],
