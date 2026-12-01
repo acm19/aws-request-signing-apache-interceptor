@@ -34,6 +34,11 @@
       "matchPackageNames": ["org.junit:*"],
       "allowedVersions": "<6.0.0",
       "description": "Limit JUnit major version to 5 since JUnit 6 requires Java 17"
+    },
+    {
+      "matchDatasources": ["java-version"],
+      "enabled": false,
+      "description": "Pin Java 8 since this library targets Java 8"
     }
   ]
 }
