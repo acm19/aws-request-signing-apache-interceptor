@@ -1,4 +1,4 @@
-### 4.0.2 (Next)
+### 4.0.2 (2026/12/02)
 * [#174](https://github.com/acm19/aws-request-signing-apache-interceptor/pull/174): Pin Java 8 in Renovate configuration - [@acm19](https://github.com/acm19).
 * [#171](https://github.com/acm19/aws-request-signing-apache-interceptor/pull/171): Document GPG signing key rotation in RELEASING.md - [@acm19](https://github.com/acm19).
 * [#173](https://github.com/acm19/aws-request-signing-apache-interceptor/pull/173): Pin AWS Emulator with Renovate updates, expect HTTP 400 for DynamoDB authentication errors, and run the emulator natively in CI instead of building a Docker image - [@dblock](https://github.com/dblock).
