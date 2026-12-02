@@ -1,3 +1,5 @@
+### 4.0.3 (Next)
+
 ### 4.0.2 (2026/12/02)
 * [#174](https://github.com/acm19/aws-request-signing-apache-interceptor/pull/174): Pin Java 8 in Renovate configuration - [@acm19](https://github.com/acm19).
 * [#171](https://github.com/acm19/aws-request-signing-apache-interceptor/pull/171): Document GPG signing key rotation in RELEASING.md - [@acm19](https://github.com/acm19).
