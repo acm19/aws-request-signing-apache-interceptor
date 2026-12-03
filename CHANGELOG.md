@@ -1,4 +1,5 @@
 ### 4.0.3 (Next)
+* [#175](https://github.com/acm19/aws-request-signing-apache-interceptor/pull/175): Harden Publish Release workflow and fix setup-java deprecations - #176 - [@acm19](https://github.com/acm19).
 
 ### 4.0.2 (2026/12/02)
 * [#174](https://github.com/acm19/aws-request-signing-apache-interceptor/pull/174): Pin Java 8 in Renovate configuration - [@acm19](https://github.com/acm19).
