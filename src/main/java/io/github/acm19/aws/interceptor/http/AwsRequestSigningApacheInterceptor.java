@@ -12,18 +12,19 @@ import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.net.URI;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 import org.apache.http.Header;
+import org.apache.http.HttpEntity;
 import org.apache.http.HttpEntityEnclosingRequest;
 import org.apache.http.HttpException;
 import org.apache.http.HttpRequest;
 import org.apache.http.HttpRequestInterceptor;
-import org.apache.http.entity.BasicHttpEntity;
-import org.apache.http.entity.BufferedHttpEntity;
+import org.apache.http.entity.ByteArrayEntity;
 import org.apache.http.message.BasicHeader;
 import org.apache.http.protocol.HTTP;
 import org.apache.http.protocol.HttpContext;
@@ -92,17 +93,20 @@ public final class AwsRequestSigningApacheInterceptor implements HttpRequestInte
 
         if (request instanceof HttpEntityEnclosingRequest) {
             HttpEntityEnclosingRequest httpEntityEnclosingRequest = (HttpEntityEnclosingRequest) request;
-            if (httpEntityEnclosingRequest.getEntity() != null) {
+            HttpEntity originalEntity = httpEntityEnclosingRequest.getEntity();
+            if (originalEntity != null) {
                 ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
-                httpEntityEnclosingRequest.getEntity().writeTo(outputStream);
-                if (!httpEntityEnclosingRequest.getEntity().isRepeatable()) {
+                originalEntity.writeTo(outputStream);
+                byte[] content = outputStream.toByteArray();
+                if (!originalEntity.isRepeatable()) {
                     // copy back the entity, so it can be read again
-                    BasicHttpEntity entity = new BasicHttpEntity();
-                    entity.setContent(new ByteArrayInputStream(outputStream.toByteArray()));
-                    // wrap into repeatable entity to support retries
-                    httpEntityEnclosingRequest.setEntity(new BufferedHttpEntity(entity));
+                    ByteArrayEntity entity = new ByteArrayEntity(content);
+                    entity.setContentType(originalEntity.getContentType());
+                    entity.setContentEncoding(originalEntity.getContentEncoding());
+                    entity.setChunked(originalEntity.isChunked());
+                    httpEntityEnclosingRequest.setEntity(entity);
                 }
-                requestBuilder.contentStreamProvider(() -> new ByteArrayInputStream(outputStream.toByteArray()));
+                requestBuilder.contentStreamProvider(() -> new ByteArrayInputStream(content));
             }
         }
 
@@ -120,9 +124,8 @@ public final class AwsRequestSigningApacheInterceptor implements HttpRequestInte
         Map<String, List<String>> headersMap = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
         for (Header header : headers) {
             if (!skipHeader(header)) {
-                headersMap.put(header.getName(),
-                               headersMap.getOrDefault(header.getName(),
-                                                       new LinkedList<>(Collections.singletonList(header.getValue()))));
+                headersMap.computeIfAbsent(header.getName(), k -> new LinkedList<>())
+                        .add(header.getValue());
             }
         }
         return headersMap;
@@ -135,13 +138,12 @@ public final class AwsRequestSigningApacheInterceptor implements HttpRequestInte
     }
 
     private static Header[] mapToHeaderArray(Map<String, List<String>> mapHeaders) {
-        Header[] headers = new Header[mapHeaders.size()];
-        int i = 0;
+        List<Header> headers = new ArrayList<>();
         for (Map.Entry<String, List<String>> headerEntry : mapHeaders.entrySet()) {
             for (String value : headerEntry.getValue()) {
-                headers[i++] = new BasicHeader(headerEntry.getKey(), value);
+                headers.add(new BasicHeader(headerEntry.getKey(), value));
             }
         }
-        return headers;
+        return headers.toArray(new Header[0]);
     }
 }
