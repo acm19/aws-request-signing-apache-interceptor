@@ -14,12 +14,16 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 import java.util.concurrent.TimeUnit;
+import java.util.zip.GZIPInputStream;
 import java.util.zip.GZIPOutputStream;
 import org.apache.hc.client5.http.async.methods.SimpleHttpRequest;
 import org.apache.hc.client5.http.async.methods.SimpleRequestBuilder;
 import org.apache.hc.client5.http.classic.methods.HttpGet;
 import org.apache.hc.client5.http.classic.methods.HttpPost;
+import org.apache.hc.client5.http.entity.GzipCompressingEntity;
 import org.apache.hc.client5.http.impl.async.CloseableHttpAsyncClient;
 import org.apache.hc.client5.http.impl.async.HttpAsyncClients;
 import org.apache.hc.client5.http.impl.classic.CloseableHttpClient;
@@ -28,6 +32,7 @@ import org.apache.hc.core5.http.ContentType;
 import org.apache.hc.core5.http.HttpHeaders;
 import org.apache.hc.core5.http.io.entity.BasicHttpEntity;
 import org.apache.hc.core5.http.io.entity.ByteArrayEntity;
+import org.apache.hc.core5.http.io.entity.InputStreamEntity;
 import org.apache.hc.core5.http.io.entity.StringEntity;
 import org.apache.hc.core5.http.nio.entity.BasicAsyncEntityConsumer;
 import org.apache.hc.core5.http.nio.entity.BasicAsyncEntityProducer;
@@ -44,6 +49,7 @@ import software.amazon.awssdk.auth.credentials.AnonymousCredentialsProvider;
 import software.amazon.awssdk.auth.credentials.AwsCredentialsProvider;
 import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
 import software.amazon.awssdk.regions.Region;
+import software.amazon.awssdk.utils.IoUtils;
 
 class AwsRequestSigningApacheV5InterceptorTest {
     private MockWebServer server;
@@ -165,6 +171,42 @@ class AwsRequestSigningApacheV5InterceptorTest {
                     Long.toString(entity.getContentLength()),
                     recorded.getHeader("signedContentLength"));
         }
+
+        @Test
+        void testMultipleHeaderValues() throws Exception {
+            HttpGet request = new HttpGet(server.url("/query?a=b").toString());
+            request.addHeader("foo", "bar1");
+            request.addHeader("foo", "bar2");
+
+            syncClient.execute(request, response -> "ignored");
+            RecordedRequest recorded = server.takeRequest();
+
+            assertEquals(Arrays.asList("bar1", "bar2"), recorded.getHeaders().values("foo"));
+            assertEquals("wuzzle", recorded.getHeader("Signature"));
+        }
+
+        @Test
+        void testNonRepeatableGzipCompressedContent() throws Exception {
+            String data = "{\"test\": \"val\"}";
+            HttpPost request = new HttpPost(server.url("/query?a=b").toString());
+            InputStreamEntity inner = new InputStreamEntity(
+                    new ByteArrayInputStream(data.getBytes(StandardCharsets.UTF_8)),
+                    -1,
+                    ContentType.APPLICATION_JSON);
+            request.setEntity(new GzipCompressingEntity(inner));
+
+            syncClient.execute(request, response -> "ignored");
+            RecordedRequest recorded = server.takeRequest();
+
+            assertEquals("wuzzle", recorded.getHeader("Signature"));
+            assertEquals("gzip", recorded.getHeader(HttpHeaders.CONTENT_ENCODING));
+            assertEquals(ContentType.APPLICATION_JSON.toString(), recorded.getHeader(HttpHeaders.CONTENT_TYPE));
+            byte[] recordedBytes = recorded.getBody().readByteArray();
+            assertEquals(Integer.toString(recordedBytes.length), recorded.getHeader("signedContentLength"));
+            try (GZIPInputStream gzip = new GZIPInputStream(new ByteArrayInputStream(recordedBytes))) {
+                assertEquals(data, IoUtils.toUtf8String(gzip));
+            }
+        }
     }
 
     @Nested
@@ -270,6 +312,21 @@ class AwsRequestSigningApacheV5InterceptorTest {
                     Long.toString(httpEntity.getContentLength()),
                     recorded.getHeader("signedContentLength"));
             assertEquals(payload, recorded.getBody().readUtf8());
+        }
+
+        @Test
+        void testMultipleHeaderValues() throws Exception {
+            SimpleHttpRequest request = SimpleRequestBuilder.get(server.url("/query?a=b").toString())
+                    .addHeader("foo", "bar1")
+                    .addHeader("foo", "bar2")
+                    .build();
+
+            asyncClient.start();
+            asyncClient.execute(request, null);
+            RecordedRequest recorded = server.takeRequest(TEST_SERVER_TIMEOUT_SECONDS, TimeUnit.SECONDS);
+
+            assertEquals(Arrays.asList("bar1", "bar2"), recorded.getHeaders().values("foo"));
+            assertEquals("wuzzle", recorded.getHeader("Signature"));
         }
     }
 }
