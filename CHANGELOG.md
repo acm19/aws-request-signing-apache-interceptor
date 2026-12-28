@@ -1,4 +1,5 @@
 ### 4.0.3 (Next)
+* [#178](https://github.com/acm19/aws-request-signing-apache-interceptor/pull/178): Preserve multi-value headers and non-repeatable entity metadata - [@acm19](https://github.com/acm19).
 
 ### 4.0.2 (2026/12/02)
 * [#174](https://github.com/acm19/aws-request-signing-apache-interceptor/pull/174): Pin Java 8 in Renovate configuration - [@acm19](https://github.com/acm19).

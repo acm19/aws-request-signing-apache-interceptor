@@ -18,6 +18,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.net.URI;
 import java.net.URISyntaxException;
+import java.util.ArrayList;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
@@ -33,11 +34,11 @@ import org.apache.hc.core5.http.ClassicHttpRequest;
 import org.apache.hc.core5.http.ClassicHttpResponse;
 import org.apache.hc.core5.http.ContentType;
 import org.apache.hc.core5.http.Header;
+import org.apache.hc.core5.http.HttpEntity;
 import org.apache.hc.core5.http.HttpException;
 import org.apache.hc.core5.http.HttpHeaders;
 import org.apache.hc.core5.http.HttpRequest;
-import org.apache.hc.core5.http.io.entity.BasicHttpEntity;
-import org.apache.hc.core5.http.io.entity.BufferedHttpEntity;
+import org.apache.hc.core5.http.io.entity.ByteArrayEntity;
 import org.apache.hc.core5.http.message.BasicHeader;
 import org.apache.hc.core5.http.nio.AsyncEntityProducer;
 import software.amazon.awssdk.auth.credentials.AwsCredentialsProvider;
@@ -118,20 +119,25 @@ public final class AwsRequestSigningApacheV5Interceptor implements ExecChainHand
     private static Supplier<InputStream> getContentStreamSupplier(HttpRequest request) throws IOException {
         if (request instanceof ClassicHttpRequest) {
             ClassicHttpRequest classicHttpRequest = (ClassicHttpRequest) request;
-            if (classicHttpRequest.getEntity() == null) {
+            HttpEntity originalEntity = classicHttpRequest.getEntity();
+            if (originalEntity == null) {
                 return null;
             }
             ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
-            classicHttpRequest.getEntity().writeTo(outputStream);
-            if (!classicHttpRequest.getEntity().isRepeatable()) {
+            originalEntity.writeTo(outputStream);
+            byte[] content = outputStream.toByteArray();
+            if (!originalEntity.isRepeatable()) {
                 // copy back the entity, so it can be read again
-                BasicHttpEntity entity = new BasicHttpEntity(
-                        new ByteArrayInputStream(outputStream.toByteArray()),
-                        ContentType.parse(classicHttpRequest.getEntity().getContentType()));
-                // wrap into repeatable entity to support retries
-                classicHttpRequest.setEntity(new BufferedHttpEntity(entity));
+                ContentType contentType = originalEntity.getContentType() != null
+                        ? ContentType.parse(originalEntity.getContentType())
+                        : null;
+                classicHttpRequest.setEntity(new ByteArrayEntity(
+                        content,
+                        contentType,
+                        originalEntity.getContentEncoding(),
+                        originalEntity.isChunked()));
             }
-            return () -> new ByteArrayInputStream(outputStream.toByteArray());
+            return () -> new ByteArrayInputStream(content);
         } else if (request instanceof SimpleHttpRequest) {
             SimpleHttpRequest simpleHttpRequest = (SimpleHttpRequest) request;
             if (simpleHttpRequest.getBody() == null) {
@@ -155,9 +161,8 @@ public final class AwsRequestSigningApacheV5Interceptor implements ExecChainHand
         Map<String, List<String>> headersMap = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
         for (Header header : headers) {
             if (!skipHeader(header)) {
-                headersMap.put(header.getName(),
-                               headersMap.getOrDefault(header.getName(),
-                                                       new LinkedList<>(singletonList(header.getValue()))));
+                headersMap.computeIfAbsent(header.getName(), k -> new LinkedList<>())
+                        .add(header.getValue());
             }
         }
         return headersMap;
@@ -170,13 +175,12 @@ public final class AwsRequestSigningApacheV5Interceptor implements ExecChainHand
     }
 
     private static Header[] mapToHeaderArray(Map<String, List<String>> mapHeaders) {
-        Header[] headers = new Header[mapHeaders.size()];
-        int i = 0;
+        List<Header> headers = new ArrayList<>();
         for (Map.Entry<String, List<String>> headerEntry : mapHeaders.entrySet()) {
             for (String value : headerEntry.getValue()) {
-                headers[i++] = new BasicHeader(headerEntry.getKey(), value);
+                headers.add(new BasicHeader(headerEntry.getKey(), value));
             }
         }
-        return headers;
+        return headers.toArray(new Header[0]);
     }
 }
